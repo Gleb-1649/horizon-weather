@@ -6,10 +6,12 @@
   <title>Горизонт · Погода на пять дней</title>
   <link rel="icon" href="assets/orbit.svg">
   <link rel="stylesheet" href="styles/main.css">
+  <script type="module" src="scripts/main.js"></script>
 </head>
 <body>
   <header>
     <div class="logo">Горизонт</div>
+    <button id="open">Добавить город</button>
   </header>
   <main>
     <nav id="switcher" aria-label="Города"></nav>
@@ -22,5 +24,19 @@
     <p id="notice" role="status"></p>
   </main>
   <footer>Погода — <a href="https://open-meteo.com/">Open-Meteo</a> · Города — <a href="https://www.geonames.org/">GeoNames</a></footer>
+  <dialog id="picker" aria-labelledby="dialog-title">
+    <div class="heading">
+      <h2 id="dialog-title">Поиск города</h2>
+      <button id="close" aria-label="Закрыть" type="button">×</button>
+    </div>
+    <p id="reason"></p>
+    <form id="lookup">
+      <label for="query">Название города</label>
+      <input id="query" type="search" autocomplete="off" maxlength="80"
+        placeholder="Введите хотя бы 2 буквы" aria-describedby="feedback" autofocus>
+      <p id="feedback" role="status"></p>
+      <div id="matches" hidden></div>
+    </form>
+  </dialog>
 </body>
 </html>
