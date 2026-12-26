@@ -1,10 +1,43 @@
 import { setupSearch } from './search.js';
+import { fetchGroup, paint } from './forecast.js';
 
 const stations = new Map();
 const switcher = document.querySelector('#switcher');
 const heading = document.querySelector('h1');
 const status = document.querySelector('#status');
 let selected = '';
+let weather = {};
+let controller;
+let updated = '';
+const reload = document.querySelector('#reload');
+
+async function loadAll() {
+  controller?.abort();
+  const request = new AbortController();
+  controller = request;
+  weather = {};
+  if (!stations.size) {
+    render();
+    return;
+  }
+  render();
+  const timeout = setTimeout(() => request.abort(), 12000);
+  try {
+    const data = await fetchGroup([...stations.values()], request.signal);
+    if (controller !== request) return;
+    weather = data;
+    updated = new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
+  } catch (error) {
+    if (controller !== request) return;
+    console.warn('Прогноз не загрузился', error);
+    for (const id of stations.keys()) weather[id] = null;
+  } finally {
+    clearTimeout(timeout);
+    if (controller === request) render();
+  }
+}
+
+reload.onclick = loadAll;
 
 function render() {
   switcher.replaceChildren();
@@ -19,6 +52,14 @@ function render() {
   const city = stations.get(selected);
   heading.textContent = city?.title || 'Погода на пять дней';
   status.textContent = city?.region || (city ? '' : 'Добавьте город, чтобы открыть прогноз.');
+  reload.disabled = !city;
+  const report = weather[selected];
+  document.querySelector('#reading').hidden = !report;
+  document.querySelector('#week').hidden = !report;
+  if (!city) return;
+  if (report === undefined) status.textContent = 'Получаем прогноз…';
+  else if (report === null) status.textContent = 'Нет данных. Проверьте соединение и нажмите «Обновить».';
+  else paint(report, updated);
 }
 
 switcher.onclick = event => {
@@ -34,7 +75,7 @@ function selectCity(city) {
   stations.set(city.id, city);
   selected = city.id;
   document.querySelector('#notice').textContent = '';
-  render();
+  loadAll();
   return true;
 }
 
