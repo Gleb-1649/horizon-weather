@@ -1,4 +1,4 @@
-import { setupSearch } from './search.js';
+import { setupSearch, openDialog } from './search.js';
 import { fetchGroup, paint } from './forecast.js';
 
 const stations = new Map();
@@ -80,5 +80,31 @@ function selectCity(city) {
 }
 
 setupSearch(selectCity);
+function locate() {
+  const gps = document.querySelector('#gps');
+  const notice = document.querySelector('#notice');
+  const start = selected;
+  gps.disabled = true;
+  notice.textContent = 'Ждём разрешения на определение местоположения…';
+  function failed() {
+    gps.disabled = false;
+    notice.textContent = 'Местоположение недоступно. Можно выбрать город вручную.';
+    if (!stations.size) openDialog(notice.textContent);
+  }
+  if (!navigator.geolocation) return failed();
+  navigator.geolocation.getCurrentPosition(position => {
+    gps.disabled = false;
+    notice.textContent = '';
+    if (selected !== start) return;
+    selectCity({
+      id: 'gps', title: 'Текущее местоположение', region: '',
+      latitude: +position.coords.latitude.toFixed(3),
+      longitude: +position.coords.longitude.toFixed(3)
+    });
+  }, failed, { timeout: 10000 });
+}
+
+document.querySelector('#gps').onclick = locate;
 
 render();
+if (!stations.size) locate();
