@@ -53,6 +53,7 @@ function render() {
   const city = stations.get(selected);
   heading.textContent = city?.title || 'Погода на пять дней';
   status.textContent = city?.region || (city ? '' : 'Добавьте город, чтобы открыть прогноз.');
+  document.querySelector('#drop').hidden = !city;
   reload.disabled = !city;
   const report = weather[selected];
   document.querySelector('#reading').hidden = !report;
@@ -113,6 +114,13 @@ if (saved) {
   for (const city of saved.stations) stations.set(city.id, city);
   selected = stations.has(saved.selected) ? saved.selected : stations.keys().next().value || '';
 }
+document.querySelector('#drop').onclick = () => {
+  stations.delete(selected);
+  selected = stations.keys().next().value || '';
+  write(stations, selected);
+  loadAll();
+  if (!stations.size) openDialog();
+};
 
 render();
 if (!stations.size) locate();
