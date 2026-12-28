@@ -1,5 +1,6 @@
 import { setupSearch, openDialog } from './search.js';
 import { fetchGroup, paint } from './forecast.js';
+import { read, write } from './storage.js';
 
 const stations = new Map();
 const switcher = document.querySelector('#switcher');
@@ -66,6 +67,7 @@ switcher.onclick = event => {
   const id = event.target.closest('button')?.dataset.id;
   if (!stations.has(id)) return;
   selected = id;
+  write(stations, selected);
   render();
   switcher.querySelector('[aria-pressed="true"]').focus();
 };
@@ -75,6 +77,7 @@ function selectCity(city) {
   stations.set(city.id, city);
   selected = city.id;
   document.querySelector('#notice').textContent = '';
+  write(stations, selected);
   loadAll();
   return true;
 }
@@ -105,6 +108,12 @@ function locate() {
 }
 
 document.querySelector('#gps').onclick = locate;
+const saved = read();
+if (saved) {
+  for (const city of saved.stations) stations.set(city.id, city);
+  selected = stations.has(saved.selected) ? saved.selected : stations.keys().next().value || '';
+}
 
 render();
 if (!stations.size) locate();
+else loadAll();
